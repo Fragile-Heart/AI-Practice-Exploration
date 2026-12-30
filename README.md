@@ -1,38 +1,54 @@
 # AI coding 项目模板
 
-在空项目中安装会得到五份 Markdown 文件。点击文件名可以直接阅读模板原文。
+在支持 `AGENTS.md` 的工具里描述一个想法或一项改动。AI 整理方案、提出开发顺序，你审查每个阶段的详细设计，再授权实现。
 
-| 安装到项目的位置 | 打开它能了解什么 |
+空项目初始只安装三份文件。点击文件名可以预览模板。
+
+| 目标项目中的位置 | 用途 |
 | --- | --- |
-| [README.md](./doc/README_TEMPLATE.md) | 项目做什么，怎样运行和测试 |
-| [doc/OVERVIEW.md](./doc/OVERVIEW.md) | 项目边界、架构图、模块职责和核心流程 |
-| [doc/DESIGN.md](./doc/DESIGN.md) | 具体功能的调用约定、技术约束和异常处理 |
-| [doc/PLAN.md](./doc/PLAN.md) | 已完成什么、下一步做什么、怎么验收 |
-| [AGENTS.md](./doc/AGENTS_TEMPLATE.md) | AI 如何判断阶段，什么时候可以改代码 |
+| [doc/OVERVIEW.md](./doc/OVERVIEW.md) | 看全局。了解目标、技术选型、模块协作和重要取舍 |
+| [doc/PLAN.md](./doc/PLAN.md) | 看进度。审查路线和当前设计，跟踪授权、验收及下一步 |
+| [AGENTS.md](./doc/AGENTS_TEMPLATE.md) | AI 的工作规则和经过核实的项目约束 |
 
-## 怎么用
-
-在支持 `AGENTS.md` 的工具里打开目标项目，直接说你的想法或当前任务。
-
-- **新项目**　“我想做一个能按内容检索本地文档的工具。” 先看总览，调整方向后再审查近期设计和计划。确认后说“按这个方案开始开发”。
-- **已有项目**　“继续做文档检索，先解决重复结果。” AI 对照计划、已有代码和测试，从当前进度继续。
+有合适的项目文档就继续使用。缺少详细设计时按需创建 `doc/design/*.md`，项目具备可用能力后按需维护 `README.md`。
 
 ## 安装到当前目录
 
-在目标项目根目录打开 PowerShell。已有同名文件默认保留，包括已有的 `AGENTS.md`。需要合并时请对照上表中的模板。
-
-**本地使用**　如果目标项目和本仓库在同一个父目录下，直接运行以下命令。其他位置可以用脚本的完整路径。
+在**目标项目根目录**打开 PowerShell。若本仓库与目标项目同级，直接运行下面一行。其他位置可用脚本的完整路径。
 
 ```powershell
 & '..\AI-Practice-Exploration\install.ps1'
 ```
 
-**从 GitHub 安装**　发布 `v0.2.0` 标签后，可在目标项目中运行以下命令。
+默认只补缺失文件，保留已有代码、文档和 Git 配置。可加 `-WhatIf` 预览。仅在确定要重写上表中的三个文件时才使用 `-Force`。
+
+### 已有项目或旧版模板
+
+已有自定义或旧版 `AGENTS.md` 时，默认保留原文并提示新规则尚未接入。要接入可在安装命令末尾加 `-AppendRules`，把待核对的规则追加到原文件（UTF-8）。重复执行不会再次追加。
+
+在新对话中说“核对项目规则，然后给文档上传加上重复检测”。AI 先核对新旧约束，冲突交给你决定，再沿着上传流程检查代码、数据和测试。原有总览、计划和旧版详细设计继续使用，无需先重写整个项目的文档。
+
+### 从私有 GitHub 仓库安装
+
+发布 `v0.3.0` 标签后，可使用已登录且有仓库读取权限的 GitHub CLI。以下命令只在系统临时目录克隆模板，目标项目内不会多出一个 Git 仓库。
 
 ```powershell
-$installer = Join-Path $env:TEMP 'ai-practice-install.ps1'
-Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/Fragile-Heart/AI-Practice-Exploration/v0.2.0/install.ps1' -OutFile $installer
-powershell -NoProfile -File $installer
+$source = Join-Path $env:TEMP ("ai-practice-" + [guid]::NewGuid().ToString('N'))
+gh repo clone Fragile-Heart/AI-Practice-Exploration $source -- --depth 1 --branch v0.3.0
+if ($LASTEXITCODE -ne 0) { throw '下载失败，请检查登录权限和版本标签。' }
+try {
+    & (Join-Path $source 'install.ps1')
+} finally {
+    if ((Resolve-Path -LiteralPath $source).Path -eq [IO.Path]::GetFullPath($source)) {
+        Remove-Item -LiteralPath $source -Recurse -Force
+    }
+}
 ```
 
-加 `-WhatIf` 可预览写入路径。仅在确定要替换同名文件时使用 `-Force`。脚本不会创建 Git 仓库，也不会清理旧版安装留下的文件。
+## 从一句话开始
+
+新项目可以直接说“我想做一个能按内容检索本地文档的工具”。
+
+1. **审查方向。** 看总览和计划，确认范围、模块分工和开发顺序。已有项目只审查增量方案。
+2. **审查当前阶段。** 从计划打开详细设计，先看变化、影响和取舍，按需查看技术细节。可以提出调整，或说“本阶段设计通过，开始开发”。
+3. **查看结果。** AI 验证后更新进度、实际结果和下一步。下一阶段重新审查。换对话说“继续”会沿用已有进度和授权范围。
